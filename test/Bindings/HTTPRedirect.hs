@@ -1,5 +1,7 @@
+{-# LANGUAGE ScopedTypeVariables #-}
 module Bindings.HTTPRedirect (tests) where
 
+import Control.Exception (SomeException, try)
 import qualified Data.ByteString.Char8 as BSC
 import Data.Time (UTCTime(..), fromGregorian)
 import qualified Test.HUnit as U
@@ -57,4 +59,36 @@ tests = U.test
       query <- unpack . renderQuery True <$> encodeQuery (Just privkey1) resp
       decodedResponse <- decodeURI pubkey1 (uri $ baseURI ++ query)
       U.assertEqual "response" resp decodedResponse
+  , U.TestLabel "unsigned request rejected (signature-verification bypass)"
+    $ U.TestCase $ do
+      let baseURI = "https://ServiceProvider.com/SAML/SLO/Browser"
+          request =
+            (RequestLogoutRequest $ LogoutRequest
+              (RequestAbstractType $ ProtocolType
+                "d2b7c388cec36fa7c39c28fd298644a8"
+                SAML20
+                (UTCTime (fromGregorian 2004 1 21) (19*60*60+49))
+                (Just $ uri baseURI)
+                (Identified ConsentUnspecified)
+                (Just $ Issuer $ simpleNameID NameIDFormatEntity "https://IdentityProvider.com/SAML")
+                Nothing
+                []
+                (Just $ BSC.pack "0043bfc1bc45110dae17004005b13a2b"))
+              Nothing
+              Nothing
+              (NotEncrypted $ IdentifierName $ simpleNameID NameIDFormatPersistent "005a06e0-ad82-110d-a556-004005b13a2b")
+              ["1"])
+      -- Craft a URL with SAMLRequest but no SigAlg / Signature parameters.
+      -- decodeURI must refuse to hand back a parsed message that was not
+      -- signature-verified. On the vulnerable code path (SigAlg absent =>
+      -- fall through without verifying) this call succeeds and returns the
+      -- attacker-controlled request as if valid.
+      query <- unpack . renderQuery True <$> encodeQuery Nothing request
+      result <- try (decodeURI pubkey1 (uri $ baseURI ++ query))
+        :: IO (Either SomeException AnyRequest)
+      case result of
+        Left _ -> return ()
+        Right _ -> U.assertFailure
+          "decodeURI accepted a request with no SigAlg/Signature \
+          \(HTTP-Redirect signature-verification bypass)"
   ]
