@@ -108,7 +108,7 @@ test-suite tests
     XML.Encryption
     XML.Signature
   default-language: Haskell2010
-  ghc-options: -Wall
+  ghc-options: -Wall -with-rtsopts=-T
   build-depends:
     base,
     base64-bytestring,
@@ -123,4 +123,5 @@ test-suite tests
     string-conversions,
     time,
     x509,
+    zlib,
     HUnit
