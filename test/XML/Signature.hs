@@ -185,7 +185,35 @@ serializationTests = U.test
 
 signVerifyTests :: U.Test
 signVerifyTests = U.test
-  [ U.TestCase $ do
+  [ U.TestLabel "verifySAMLProtocol' rejects RSA-SHA1 by default \
+                \(no algorithm allowlist)"
+    $ U.TestCase $ do
+      -- Bug: SignatureRSA_SHA1 and SignatureDSA_SHA1 are accepted, and the
+      -- digest/verify algorithm is taken straight from the attacker-supplied
+      -- SignedInfo. There is no allowlist and no way for a caller to require
+      -- SHA-256 or stronger. Any assertion signed with SHA-1 verifies fine,
+      -- even though SHA-1 is broken for collision resistance and long
+      -- deprecated by NIST for digital signatures.
+      --
+      -- signSAMLProtocol picks the algorithm from the key type: an
+      -- SigningKeyRSA becomes RSA-SHA1. So a request signed with the RSA key
+      -- is a legitimate RSA-SHA1 signed message; a safe verifier must refuse
+      -- it unless the caller has opted into SHA-1 explicitly.
+      let req = somereq
+      req' <- signSAMLProtocol privkeyRsa req
+      let reqdoc = samlToDoc req'
+      result :: Either SomeException AuthnRequest
+        <- try $ verifySAMLProtocol' pubkeyRsa reqdoc
+      -- With the matching pubkey a cryptographically-correct SHA-1 signature
+      -- verifies, so the only reason for a safe implementation to reject is
+      -- the SHA-1 algorithm itself.
+      case result of
+        Left _ -> return ()
+        Right _ -> U.assertFailure
+          "verifySAMLProtocol' accepted an RSA-SHA1 signature \
+          \(SHA-1 must be rejected by default; no algorithm allowlist)"
+
+  , U.TestCase $ do
       let req = somereq
       req' <- signSAMLProtocol privkey1 req
       let reqdoc = samlToDoc req'

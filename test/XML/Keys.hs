@@ -1,4 +1,4 @@
-module XML.Keys (privkey1, pubkey1, pubkey2, privkeyRsa, dummyPubkeyRSA) where
+module XML.Keys (privkey1, pubkey1, pubkey2, privkeyRsa, pubkeyRsa, dummyPubkeyRSA) where
 
 import SAML2.XML.Signature
 import qualified Crypto.PubKey.RSA as RSA
@@ -32,8 +32,8 @@ mkkeypair = do
       }
 
 privkeyRsa :: SigningKey
-_pubkeyRsa :: PublicKeys
-(privkeyRsa, _pubkeyRsa) = unsafePerformIO mkRsaKeypair
+pubkeyRsa :: PublicKeys
+(privkeyRsa, pubkeyRsa) = unsafePerformIO mkRsaKeypair
 
 _dummyPrivkeyRSA :: SigningKey
 dummyPubkeyRSA :: PublicKeys
