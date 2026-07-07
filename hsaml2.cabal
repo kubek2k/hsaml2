@@ -60,9 +60,9 @@ library
     SAML2.Bindings.HTTPPOST
     SAML2.Metadata
     SAML2.Metadata.Metadata
+    SAML2.XML.LibXML2
   other-modules:
     SAML2.Lens
-    SAML2.XML.LibXML2
     SAML2.Bindings.Internal
   c-sources:
     SAML2/XML/libxml2_stub.c
@@ -107,6 +107,7 @@ test-suite tests
     XML.Keys
     XML.Encryption
     XML.Signature
+    XML.LibXML2Flags
   default-language: Haskell2010
   ghc-options: -Wall
   build-depends:
@@ -123,4 +124,5 @@ test-suite tests
     string-conversions,
     time,
     x509,
+    directory,
     HUnit

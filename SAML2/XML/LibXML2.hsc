@@ -1,6 +1,7 @@
 module SAML2.XML.LibXML2
   ( Doc
   , fromXmlTrees
+  , fromBytes_UnsafeForTesting
   , C14NMode(..)
   , c14n
   ) where
@@ -69,6 +70,13 @@ fromBytes s = do
     throwErrnoIfNull "xmlReadMemory" $
       xmlReadMemory p (fromIntegral l) nullPtr nullPtr (#{const XML_PARSE_NOENT} .|. #{const XML_PARSE_DTDLOAD} .|. #{const XML_PARSE_DTDATTR} .|. #{const XML_PARSE_NONET} .|. #{const XML_PARSE_COMPACT})
   newDoc d
+
+-- | Exposed only so hardening tests can drive the raw-bytes parse path
+-- directly. This is the same code fromXmlTrees uses internally, and it is
+-- what the security audit flagged for XXE-enabling parser flags. Do not use
+-- from production code.
+fromBytes_UnsafeForTesting :: BS.ByteString -> IO Doc
+fromBytes_UnsafeForTesting = fromBytes
 
 fromXmlTrees :: HXT.XmlTrees -> IO Doc
 fromXmlTrees = fromBytes . BSL.toStrict . HXTS.xshow' cq aq unicodeCharToUtf8'
